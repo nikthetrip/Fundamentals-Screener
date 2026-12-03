@@ -54,14 +54,17 @@ def render(fund: pd.DataFrame, history: pd.DataFrame) -> str | None:
               "fcf_yield_pct", "fcf_growth_yoy_pct"]].copy()
     # per banche e assicurazioni il free cash flow non significa nulla (e il
     # punteggio infatti lo salta): cella vuota invece di un numero fuorviante
-    show.loc[f["sector"] == scores.FINANCIALS,
+    industry = f["industry"].fillna("")
+    no_fcf = (industry.str.startswith(("Banks", "Insurance"))
+              & (industry != "Insurance Brokers"))
+    show.loc[no_fcf,
              ["fcf_yield_pct", "fcf_growth_yoy_pct"]] = None
     bar = lambda label, tip: st.column_config.ProgressColumn(  # noqa: E731
         label, help=tip, min_value=0, max_value=10, format="%.1f", width="small",
         color="auto")
     sel = st.dataframe(
         show, hide_index=True, width="stretch", height=560,
-        on_select="rerun", selection_mode="single-row",
+        on_select="rerun", selection_mode="single-row", placeholder="—",
         # la chiave cambia coi filtri: la selezione e' un NUMERO DI RIGA e
         # resterebbe appesa a un altro titolo
         key=f"quick_{preset}_{sectors}_{search}_{min_score}",
@@ -81,10 +84,10 @@ def render(fund: pd.DataFrame, history: pd.DataFrame) -> str | None:
             "pe_ratio": st.column_config.NumberColumn("P/E", format="%.1f"),
             "fcf_yield_pct": st.column_config.NumberColumn(
                 "FCF yield", format="%.1f%%",
-                help="Free cash flow / market cap. Blank for financials."),
+                help="Free cash flow / market cap. Not shown for banks and insurers."),
             "fcf_growth_yoy_pct": st.column_config.NumberColumn(
                 "FCF growth YoY", format="%+.1f%%",
-                help="Free cash flow growth year on year. Blank for financials."),
+                help="Free cash flow growth year on year. Not shown for banks and insurers."),
         })
 
     with st.expander("How the scores work"):
