@@ -23,6 +23,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import charts
+import quick_view
 
 # La tabella avanzata dello Screener dipende da un componente di terze parti.
 # Se non e' installato l'app deve continuare a partire con la tabella classica:
@@ -324,7 +325,8 @@ if {"eps", "eps_date"} <= set(hist.columns) and "had_recent_losses" in fund.colu
 #    top of the script.
 _PERSIST = ["hist_pe", "hist_years", "hist_scale", "hist_ticker", "hist_eps_basis",
             "screen_model", "screen_val", "screen_sec", "screen_cat", "screen_ind",
-            "screen_profit", "screen_search", "screen_mcap", "nav_radio"]
+            "screen_profit", "screen_search", "screen_mcap", "nav_radio",
+            "quick_preset", "quick_sector", "quick_search", "quick_min"]
 for _k in _PERSIST:
     if _k in st.session_state:
         st.session_state[_k] = st.session_state[_k]
@@ -368,9 +370,9 @@ def _sanitize(key, options: list) -> None:
                 st.session_state[key] = kept
 
 
-_views = ["Screener", "Details"]
+_views = ["Quick screener", "Screener", "Details"]
 if "nav_radio" not in st.session_state:
-    st.session_state["nav_radio"] = "Screener"
+    st.session_state["nav_radio"] = "Quick screener"
 # accept the legacy name so an old saved session doesn't land on nothing
 if st.session_state.get("nav_radio") == "Historical":
     st.session_state["nav_radio"] = "Details"
@@ -2352,6 +2354,21 @@ if nav == "Details":
             render_filings_tab(ticker, r_series)
         with tab_qual:
             render_quality_tab(ticker, r_series)
+
+
+# ===========================================================================
+# QUICK SCREENER VIEW
+# ===========================================================================
+
+if nav == "Quick screener":
+    picked = quick_view.render(fund, hist)
+    # la chiave della tabella sparisce quando si cambia vista, quindi al
+    # ritorno la selezione e' vuota e non serve ricordare l'ultimo click
+    if picked:
+        st.session_state["goto_ticker"] = picked
+        st.session_state["hist_ticker"] = picked
+        st.session_state["_goto_nav"] = "Details"
+        st.rerun()
 
 
 # ===========================================================================
