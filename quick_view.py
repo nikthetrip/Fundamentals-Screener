@@ -50,7 +50,12 @@ def render(fund: pd.DataFrame, history: pd.DataFrame) -> str | None:
         return None
 
     show = f[["ticker", "company", "Score", *scores.PILLARS,
-              "current_price", "discount_vs_peg_pct", "pe_ratio", "lynch_confidence"]]
+              "current_price", "discount_vs_peg_pct", "pe_ratio",
+              "fcf_yield_pct", "fcf_growth_yoy_pct"]].copy()
+    # per banche e assicurazioni il free cash flow non significa nulla (e il
+    # punteggio infatti lo salta): cella vuota invece di un numero fuorviante
+    show.loc[f["sector"] == scores.FINANCIALS,
+             ["fcf_yield_pct", "fcf_growth_yoy_pct"]] = None
     bar = lambda label, tip: st.column_config.ProgressColumn(  # noqa: E731
         label, help=tip, min_value=0, max_value=10, format="%.1f", width="small",
         color="auto")
@@ -74,8 +79,12 @@ def render(fund: pd.DataFrame, history: pd.DataFrame) -> str | None:
                 "vs Fair Value", format="%+.0f%%",
                 help="Lynch category fair value. Negative = price below it."),
             "pe_ratio": st.column_config.NumberColumn("P/E", format="%.1f"),
-            "lynch_confidence": st.column_config.TextColumn(
-                "Confidence", help="How much to trust the Lynch fair value."),
+            "fcf_yield_pct": st.column_config.NumberColumn(
+                "FCF yield", format="%.1f%%",
+                help="Free cash flow / market cap. Blank for financials."),
+            "fcf_growth_yoy_pct": st.column_config.NumberColumn(
+                "FCF growth YoY", format="%+.1f%%",
+                help="Free cash flow growth year on year. Blank for financials."),
         })
 
     with st.expander("How the scores work"):
