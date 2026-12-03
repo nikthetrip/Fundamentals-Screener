@@ -23,6 +23,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+import value_trap
+
 PILLARS = ["Value", "Quality", "Growth", "Strength", "Momentum"]
 MIN_SECTOR = 10
 FINANCIALS = "Financial Services"
@@ -155,6 +157,9 @@ def compute(fund: pd.DataFrame, history: pd.DataFrame | None = None) -> pd.DataF
 PRESETS = {
     "All": ("Every company, best score first.",
             lambda d: pd.Series(True, index=d.index)),
+    "Cheap, no red flags": (
+        "Value ≥ 7 and no value trap warning (at least 5 of 6 signs checked).",
+        lambda d: d["trap_risk"] == value_trap.LOW),
     "Quality at a fair price": (
         "Quality ≥ 7 and Value ≥ 5.",
         lambda d: (d["Quality"] >= 7) & (d["Value"] >= 5)),

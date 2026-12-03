@@ -4,6 +4,7 @@ import numpy as np
 import pandas as pd
 
 import scores
+import value_trap
 
 
 def _fund(n=12, **override):
@@ -75,6 +76,7 @@ def test_momentum_ignores_gaps():
 def test_presets_run():
     d = scores.compute(_fund())
     d["lynch_confidence"] = "high"; d["dividend_yield"] = 4.0
+    d = value_trap.add_columns(d)
     for name in scores.PRESETS:
         scores.apply_preset(d, name)
 

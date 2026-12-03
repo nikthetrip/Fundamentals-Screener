@@ -2335,6 +2335,7 @@ if nav == "Details":
         ["📋 Overview", "📉 Valuation", "📊 Financials", "📄 Filings",
          "🔍 Data quality"])
     with tab_val:
+        quick_view.trap_box(ticker, fund, hist)
         render_valuation_tab(ticker, row)
     if row.empty:
         for tab in (tab_ov, tab_fin, tab_fil, tab_qual):
