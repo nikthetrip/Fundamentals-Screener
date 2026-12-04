@@ -1,4 +1,4 @@
 ticker,motivo
-FDX,serie EPS EDGAR obsoleta: ultimo dato 460 giorni fa (soglia 420 per una serie ttm); tipico delle societa' che hanno iniziato a taggare l'EPS per classe di azioni
+FDX,serie EPS EDGAR obsoleta: ultimo dato 467 giorni fa (soglia 420 per una serie ttm); tipico delle societa' che hanno iniziato a taggare l'EPS per classe di azioni
 HONA,"nessun EPS utilizzabile; tag presenti ma non usabili: AntidilutiveSecuritiesExcludedFromComputationOfEarningsPerShareAmount, CommonStockParOrStatedValuePerShare, EarningsPerShareBasic, EarningsPerShareDiluted"
 VYLR,"nessun EPS utilizzabile; tag presenti ma non usabili: AntidilutiveSecuritiesExcludedFromComputationOfEarningsPerShareAmount, CommonStockDividendsPerShareDeclared, CommonStockParOrStatedValuePerShare, DiscontinuedOperationIncomeLossFromDiscontinuedOperationNetOfTaxPerDilutedShare"
