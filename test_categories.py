@@ -6,7 +6,7 @@ Copre le tre correzioni che hanno cambiato la classificazione:
   3. ogni categoria con un'ancora di valutazione dichiarata
 """
 from datetime import date, timedelta
-from edgar_logic import (classify_lynch, lynch_ratio, eps_cagr,
+from edgar_logic import (classify_lynch, category_revenue_growth, lynch_ratio, eps_cagr,
                          earnings_volatility, had_recent_losses, loss_profile,
                          eps_growth_trend, growth_estimate,
                          CYCLICAL_VOL_THRESHOLD)
@@ -152,6 +152,39 @@ r = classify_lynch(growth_pct=90.0, eps_now=3.0, volatility=30,
                    sector="Technology", dividend_yield=0, price_to_book=4,
                    market_cap=2e10, losses=NO_LOSS, rebound_risk=False)
 check("stessa crescita da base sana → Fast Grower al cap", r["fair_pe"], 25.0)
+
+print("\n" + "=" * 72)
+print("TEST VENDITE — gli utili da soli non fanno una fast grower")
+print("=" * 72)
+base = dict(growth_pct=40.0, eps_now=9.4, volatility=30, sector="Utilities",
+            dividend_yield=5.5, price_to_book=1.4, market_cap=2e10,
+            losses=NO_LOSS, eps_normalized=3.4,
+            industry="Utilities - Regulated Electric")
+r = classify_lynch(revenue_growth=7.4, **base)
+check("picco di utili con ricavi lenti → Slow Grower", r["category"], "Slow Grower")
+check("  ...su utili normalizzati", r["eps_base"], "normalized")
+check("  ...multiplo al tetto delle slow grower", r["fair_pe"], 12.0)
+
+steady = dict(base, eps_now=4.0, industry="Tobacco", sector="Consumer Defensive")
+r = classify_lynch(revenue_growth=2.0, **steady)
+check("utili in crescita, vendite ferme → Stalwart", r["category"], "Stalwart (mid cap)")
+check("  ...multiplo fermato a 15", r["fair_pe"], 15.0)
+
+fast = dict(base, industry="Semiconductors", sector="Technology")
+r = classify_lynch(revenue_growth=60.0, **fast)
+check("picco di utili CON vendite in corsa → resta Fast Grower",
+      r["category"], "Fast Grower")
+r = classify_lynch(revenue_growth=30.0, **dict(base, eps_now=4.0))
+check("utility regolata → mai Fast Grower", r["category"], "Stalwart (mid cap)")
+r = classify_lynch(revenue_unverified=True, **dict(fast, eps_now=4.0))
+check("ricavi non verificabili → niente Fast Grower", r["category"], "Stalwart (mid cap)")
+
+check("ricavi: vale il migliore fra 5 e 3 anni",
+      category_revenue_growth(7.9, 10.4, 100.0, 20.0), (10.4, False))
+check("ricavi sotto l'utile netto (HIG) → non verificabili",
+      category_revenue_growth(-22.7, -36.6, 1.8, 4.0), (None, True))
+check("ricavi assenti → non verificabili",
+      category_revenue_growth(float("nan"), None, 100.0, 20.0), (None, True))
 
 print("\n" + "=" * 72)
 print("TEST CICLICHE — il settore da solo non basta")

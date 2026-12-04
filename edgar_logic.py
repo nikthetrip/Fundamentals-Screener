@@ -1268,6 +1268,15 @@ SLOW_GROWER_PE_FLOOR, SLOW_GROWER_PE_CAP = 6.0, 12.0
 FAST_GROWER_MIN_GROWTH = 20.0
 STALWART_MIN_GROWTH = 10.0
 
+# LA CRESCITA DEGLI UTILI DEVE POGGIARE SULLE VENDITE.
+# Sotto questa crescita annua dei ricavi (CAGR %) un utile in forte aumento non
+# fa una fast grower: viene da margini, riacquisti o voci straordinarie.
+GROWTH_MIN_REVENUE = 10.0
+# Utile corrente oltre questa multipla della mediana a 3 anni = picco.
+EARNINGS_SPIKE_RATIO = 1.5
+# Settori a tariffa regolata: non sono mai fast grower.
+REGULATED_INDUSTRY_PREFIX = "Utilities - Regulated"
+
 # Capitalizzazione oltre la quale una stalwart e' "large cap".
 STALWART_LARGE_CAP = 5e10
 
@@ -1320,6 +1329,27 @@ def growth_estimate(eps_series: list[tuple[date, float]]) -> dict:
             "rebound_risk": False}
 
 
+def category_revenue_growth(cagr_5y, cagr_3y, revenue, net_income
+                            ) -> tuple[Optional[float], bool]:
+    """
+    Crescita dei ricavi da usare nella classificazione: (valore, non_verificabile).
+
+    Si prende il MIGLIORE fra CAGR a 5 e a 3 anni: si declassa solo chi ha
+    vendite lente su entrambe le finestre. Il dato e' non verificabile se manca,
+    o se i ricavi risultano inferiori all'utile netto: per alcune assicurazioni
+    e REIT il tag letto dai bilanci copre solo una parte del fatturato (Hartford:
+    1,8 miliardi invece di circa 26).
+    """
+    def num(x):
+        return None if x is None or x != x else float(x)
+
+    revenue, net_income = num(revenue), num(net_income)
+    if revenue is not None and net_income is not None and revenue < net_income:
+        return None, True
+    known = [v for v in (num(cagr_5y), num(cagr_3y)) if v is not None]
+    return (max(known), False) if known else (None, True)
+
+
 def classify_lynch(
     growth_pct: Optional[float],
     eps_now: Optional[float],
@@ -1337,6 +1367,8 @@ def classify_lynch(
     rebound_risk: bool = False,
     industry: Optional[str] = None,
     classification_source: str = "yfinance",
+    revenue_growth: Optional[float] = None,
+    revenue_unverified: bool = False,
 ) -> dict:
     """
     Classifica una societa' nelle sei categorie di Peter Lynch e assegna
@@ -1575,6 +1607,53 @@ def classify_lynch(
                          "the fixed P/E 15 line is the only reading available."),
                    extra_reasons=healed, floor_conf="low")
 
+    # -----------------------------------------------------------------
+    # 5a) UTILI CHE CORRONO SENZA LE VENDITE.
+    #
+    # Edison International: utility regolata, EPS da 3,31$ a 11,55$ in un anno,
+    # ricavi +7% l'anno. La tendenza degli utili diceva +41% e il modello la
+    # prendeva per una fast grower a P/E 25 sull'ultimo utile: fair value 3,7
+    # volte il prezzo. Il rimbalzo da una PERDITA era gia' intercettato, quello
+    # da un anno depresso o gonfiato da una voce una tantum no.
+    #
+    # Due condizioni insieme (utile corrente molto sopra la mediana E ricavi
+    # lenti): da sola la prima colpirebbe chi cresce davvero in fretta, che per
+    # costruzione ha l'ultimo utile ben sopra la mediana (Nvidia).
+    # -----------------------------------------------------------------
+    slow_sales = revenue_growth is not None and revenue_growth < GROWTH_MIN_REVENUE
+    spike = bool(norm_ok and eps_now and eps_now > 0
+                 and eps_now / eps_normalized > EARNINGS_SPIKE_RATIO)
+
+    if g >= STALWART_MIN_GROWTH and slow_sales and spike:
+        fair = min(max(max(revenue_growth, 0.0) + div, SLOW_GROWER_PE_FLOOR),
+                   SLOW_GROWER_PE_CAP)
+        return out("Slow Grower", fair_pe=fair, eps_base="normalized",
+                   basis=f"P/E = revenue growth {revenue_growth:.0f}% + dividend "
+                         f"{div:.1f}% (floor {SLOW_GROWER_PE_FLOOR:.0f}, cap "
+                         f"{SLOW_GROWER_PE_CAP:.0f}) on 3-year normalized earnings",
+                   note=(f"Earnings appear to grow {g:.0f}% a year, but revenue "
+                         f"grows {revenue_growth:.0f}% and the latest EPS is "
+                         f"{eps_now / eps_normalized:.1f}x its 3-year median: a "
+                         "spike, not a trend. Valued on sales growth and on "
+                         "normalized earnings."),
+                   extra_reasons=healed + ["earnings spike not backed by revenue"],
+                   floor_conf="low")
+
+    regulated = (industry or "").startswith(REGULATED_INDUSTRY_PREFIX)
+    if (g > FAST_GROWER_MIN_GROWTH and not rebound_risk
+            and (slow_sales or regulated or revenue_unverified)):
+        why = ("a regulated utility" if regulated else
+               f"revenue grows only {revenue_growth:.0f}% a year" if slow_sales
+               else "revenue data cannot confirm the pace")
+        return out(_stalwart_label(market_cap),
+                   fair_pe=min(g + div, REBOUND_PE_CAP),
+                   basis=f"P/E capped at {REBOUND_PE_CAP:.0f} — earnings growth of "
+                         f"{g:.0f}%, but {why}",
+                   note=("Earnings grow much faster than the business behind "
+                         "them (margins, buybacks or one-off items). That does "
+                         "not earn a fast grower's multiple."),
+                   extra_reasons=healed + [f"not a fast grower: {why}"])
+
     if g > FAST_GROWER_MIN_GROWTH:
         # IL RIMBALZO NON E' CRESCITA. Quando la finestra contiene perdite, il
         # tasso e' calcolato da una base depressa e sovrastima sistematicamente:
@@ -1606,11 +1685,7 @@ def classify_lynch(
                    extra_reasons=healed)
 
     if g >= STALWART_MIN_GROWTH:
-        if market_cap is None:
-            label = "Stalwart (size unknown)"
-        else:
-            label = ("Stalwart" if market_cap > STALWART_LARGE_CAP
-                     else "Stalwart (mid cap)")
+        label = _stalwart_label(market_cap)
         # IL DIVIDENDO ENTRA QUI COME NELLE SLOW GROWER, e non e' un dettaglio
         # estetico: senza, il modello si INVERTIVA sul confine del 10%. Una
         # societa' al 9,9% prendeva min(9,9 + dividendo, 12) = 11,9; la stessa
@@ -1686,6 +1761,12 @@ def classify_lynch(
                note=("Modest growth: deserves a contained multiple. The dividend "
                      "partly offsets the lower growth."),
                extra_reasons=healed)
+
+
+def _stalwart_label(market_cap: Optional[float]) -> str:
+    if market_cap is None:
+        return "Stalwart (size unknown)"
+    return "Stalwart" if market_cap > STALWART_LARGE_CAP else "Stalwart (mid cap)"
 
 
 def lynch_ratio(growth_pct: Optional[float], dividend_yield: Optional[float],

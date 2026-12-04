@@ -40,7 +40,7 @@ import pandas as pd
 from edgar_logic import (
     extract_eps_facts, build_ttm_eps, build_fair_value_rows,
     ttm_growth_yoy, ttm_growth_yoy_dated, normalized_eps,
-    eps_cagr, earnings_volatility, had_recent_losses, classify_lynch, lynch_ratio,
+    eps_cagr, earnings_volatility, had_recent_losses, classify_lynch, category_revenue_growth, lynch_ratio,
     growth_estimate, loss_profile, eps_growth_trend,
     choose_eps, fair_value_is_plausible, fair_value_check,
     adjust_facts_for_splits, extract_share_counts, detect_share_events,
@@ -617,6 +617,11 @@ def process_ticker(ticker: str, facts_source: CompanyFactsSource, freq: str = "D
     lp = loss_profile(eps_series_line, years=5)
     losses = lp["any"]
 
+    # le vendite confermano (o no) la crescita degli utili
+    rev_growth, rev_unverified = category_revenue_growth(
+        cagrs.get("cagr_revenue_5y"), cagrs.get("cagr_revenue_3y"),
+        ratios.get("revenue_ttm"), ratios.get("net_income_ttm"))
+
     cls = classify_lynch(
         growth_pct=growth_5y,
         eps_now=eps_now,
@@ -635,6 +640,8 @@ def process_ticker(ticker: str, facts_source: CompanyFactsSource, freq: str = "D
         # indovinato dal codice SIC non e' un settore accertato.
         industry=industry,
         classification_source=class_src,
+        revenue_growth=rev_growth,
+        revenue_unverified=rev_unverified,
     )
 
     # Fair value di categoria. L'ANCORA la decide classify_lynch, non questa
