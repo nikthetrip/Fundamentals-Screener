@@ -24,6 +24,7 @@ import streamlit as st
 
 import charts
 import quick_view
+import scores
 
 # La tabella avanzata dello Screener dipende da un componente di terze parti.
 # Se non e' installato l'app deve continuare a partire con la tabella classica:
@@ -616,8 +617,11 @@ def valuation_frame(ticker: str, use_norm_eps: bool, pe: int,
     # La mediana mobile a 3 anni si calcola sulla serie INTERA, prima di
     # tagliarla per "History length": altrimenti i primi punti visibili
     # userebbero una finestra incompleta.
-    d["eps_norm3y"] = (d.set_index("date")["eps"]
-                       .rolling("1095D", min_periods=1).median().to_numpy())
+    # La stessa definizione dei KPI (`edgar_logic.normalized_eps`): ogni dato
+    # depositato conta UNA volta. La mediana sulle righe settimanali pesava ogni
+    # valore per quanto restava in vigore, e un EPS fermo da mesi spostava la
+    # linea (EIX: 7,4 sul grafico contro 3,36 nei riquadri).
+    d["eps_norm3y"] = scores.normalized_eps_history(d)
 
     # IL PREZZO ESISTE DA MOLTO PRIMA DEGLI UTILI DEPOSITATI.
     #
@@ -2435,6 +2439,15 @@ if nav == "Screener":
             "erratic earnings. Anchor: **P/E 12 on normalized (mid-cycle) "
             "earnings**, since a low P/E at the top of a cycle is a warning, "
             "not a bargain.\n\n"
+            "**Earnings versus sales** — from 10% earnings growth up, if revenue "
+            "grows less than 10% a year **and** EPS is more than 1.5× its 3-year "
+            "median, the jump is treated as a spike: *Slow Grower* on "
+            "normalized earnings. A fast grower also needs revenue growth of at "
+            "least 10% and cannot be a regulated utility; otherwise it is a "
+            "*Stalwart* with the P/E capped at 15. The same applies when the "
+            "revenue data cannot be verified (missing, or smaller than net "
+            "income). Revenue growth is the better of the 3- and 5-year "
+            "rates.\n\n"
             "**4. 🚀 Fast Grower** — growth above 20% measured on a window with "
             "no losses. Fair P/E = growth rate, **capped at 25**. If the same "
             "growth is measured across a loss, the category becomes "

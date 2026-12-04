@@ -73,6 +73,16 @@ def test_momentum_ignores_gaps():
     assert np.isnan(m.loc["B", "ret_12m_pct"])
 
 
+def test_normalized_eps_counts_each_filing_once():
+    # tre depositi: l'ultimo resta in vigore per molte piu' righe degli altri
+    h = pd.DataFrame({
+        "eps_date": ["2024-03-31", "2024-06-30"] + ["2024-09-30"] * 40,
+        "eps": [1.0, 2.0] + [9.0] * 40})
+    out = scores.normalized_eps_history(h)
+    assert out.iloc[0] == 1.0
+    assert out.iloc[-1] == 2.0
+
+
 def test_presets_run():
     d = scores.compute(_fund())
     d["lynch_confidence"] = "high"; d["dividend_yield"] = 4.0

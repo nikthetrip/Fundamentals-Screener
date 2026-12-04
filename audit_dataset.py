@@ -40,7 +40,7 @@ from pathlib import Path
 import pandas as pd
 
 from edgar_logic import (
-    classify_lynch, growth_estimate, loss_profile, earnings_volatility,
+    classify_lynch, category_revenue_growth, GROWTH_MIN_REVENUE, growth_estimate, loss_profile, earnings_volatility,
     normalized_eps, fair_value_check,
     CYCLICAL_SECTORS, NON_CYCLICAL_INDUSTRIES, CYCLICAL_VOL_THRESHOLD,
     FAST_GROWER_PE_CAP, SLOW_GROWER_PE_FLOOR, SLOW_GROWER_PE_CAP,
@@ -80,7 +80,11 @@ def rebuild(data_dir: Path) -> pd.DataFrame:
         s = list(zip(g.eps_date.dt.date, g.eps.astype(float)))
         ge, lp = growth_estimate(s), loss_profile(s, 5)
         nrm, vol = normalized_eps(s, 3), earnings_volatility(s)
+        rg, ru = category_revenue_growth(
+            r.get("cagr_revenue_5y"), r.get("cagr_revenue_3y"),
+            r.get("revenue_ttm"), r.get("net_income_ttm"))
         c = classify_lynch(
+            revenue_growth=rg, revenue_unverified=ru,
             growth_pct=ge["value"], eps_now=_num(r.get("eps_ttm")), volatility=vol,
             sector=r.get("sector"), dividend_yield=_num(r.get("dividend_yield")),
             price_to_book=_num(r.get("price_to_book")),
@@ -104,7 +108,9 @@ def rebuild(data_dir: Path) -> pd.DataFrame:
         rows.append(dict(
             ticker=t, company=r.get("company"), sector=r.get("sector"),
             industry=r.get("industry"), clsrc=r.get("classification_source"),
-            category=c["category"], fair_pe=c["fair_pe"], fair_pb=c["fair_pb"],
+            category=c["category"], rev_growth=rg, rev_unverified=ru,
+            capped=str(c.get("note", "")).startswith("Earnings grow much faster"),
+            fair_pe=c["fair_pe"], fair_pb=c["fair_pb"],
             anchor=c["anchor"], eps_base=c["eps_base"], confidence=c["confidence"],
             growth=ge["value"], rebound=ge["rebound_risk"], vol=vol,
             eps=_num(r.get("eps_ttm")), nrm=nrm, ptb=_num(r.get("price_to_book")),
@@ -127,8 +133,12 @@ def check_invariants(d: pd.DataFrame) -> int:
          (d.category == "Fast Grower") & (d.fair_pe.fillna(0) > FAST_GROWER_PE_CAP)),
         ("Fast Grower nata da un rimbalzo",
          (d.category == "Fast Grower") & d.rebound),
+        ("Fast Grower non confermata dalle vendite",
+         (d.category == "Fast Grower")
+         & (d.rev_unverified | (d.rev_growth.fillna(99) < GROWTH_MIN_REVENUE))),
         ("Stalwart fuori dalla fascia di crescita",
          isc("Stalwart", na=False) & ~d.category.str.contains("recovering", na=False)
+         & ~d.capped
          & ((d.growth.fillna(0) < STALWART_MIN_GROWTH)
             | (d.growth.fillna(0) > FAST_GROWER_MIN_GROWTH))),
         (f"Slow Grower con P/E fuori da [{SLOW_GROWER_PE_FLOOR:.0f},{SLOW_GROWER_PE_CAP:.0f}]",
@@ -262,6 +272,8 @@ def report_sensitivity(data_dir: Path, d: pd.DataFrame) -> None:
         for x in d.itertuples():
             r = fund.loc[x.ticker]
             c = classify_lynch(
+                revenue_growth=None if pd.isna(x.rev_growth) else x.rev_growth,
+                revenue_unverified=x.rev_unverified,
                 growth_pct=None if x.growth is None or pd.isna(x.growth) else x.growth + dg,
                 eps_now=x.eps,
                 volatility=None if x.vol is None or pd.isna(x.vol) else x.vol * (1 + dv),

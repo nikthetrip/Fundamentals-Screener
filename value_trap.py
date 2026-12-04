@@ -49,7 +49,7 @@ SIGNALS = [
     Signal("high_debt", "High debt", "Net debt above 3× operating profit (EBIT)",
            "Little room for mistakes or higher rates.",
            "Debt maturities, interest cost and covenants."),
-    Signal("peak_earnings", "Peak earnings", "EPS more than 50% above its 3-year average",
+    Signal("peak_earnings", "Peak earnings", "EPS more than 50% above its 3-year median",
            "The low P/E may rest on profit that will not last.",
            "Is the industry cyclical? What happened to margins in past downturns?"),
     Signal("price_falling", "Price falling", "12-month price return below −15%",
@@ -106,7 +106,7 @@ def evaluate(row) -> dict[str, tuple[bool | None, str]]:
     elif gap is None:
         out["peak_earnings"] = missing
     else:
-        out["peak_earnings"] = (gap > 50, f"{gap:+.0f}% vs 3-year average")
+        out["peak_earnings"] = (gap > 50, f"{gap:+.0f}% vs 3-year median")
 
     ret = _v(row, "ret_12m_pct")
     out["price_falling"] = missing if ret is None else (ret < -15, f"{ret:+.0f}%")

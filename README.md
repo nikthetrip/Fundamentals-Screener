@@ -39,7 +39,7 @@ tende al tasso di crescita.
 
 | Categoria | Criterio | Ancora di valutazione |
 |---|---|---|
-| 🚀 **Fast Grower** | crescita > 20%, misurata su una finestra senza perdite | P/E = crescita, **massimo 25** |
+| 🚀 **Fast Grower** | crescita > 20% senza perdite in finestra, ricavi verificabili e ≥ 10% l'anno, non utility regolata | P/E = crescita, **massimo 25** |
 | 🏛️ **Stalwart** | crescita 10–20% | P/E = crescita |
 | 🏛️ **Stalwart (recovering)** | crescita > 20% ma misurata attraverso una perdita | P/E **fermo a 15** — è un rimbalzo, non una tendenza |
 | 🐢 **Slow Grower** | crescita 0–10% | P/E = crescita + dividendo, **min 6, max 12** |
