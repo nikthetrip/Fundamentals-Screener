@@ -24,6 +24,7 @@ import streamlit as st
 
 import charts
 import quick_view
+import scores
 
 # La tabella avanzata dello Screener dipende da un componente di terze parti.
 # Se non e' installato l'app deve continuare a partire con la tabella classica:
@@ -616,8 +617,11 @@ def valuation_frame(ticker: str, use_norm_eps: bool, pe: int,
     # La mediana mobile a 3 anni si calcola sulla serie INTERA, prima di
     # tagliarla per "History length": altrimenti i primi punti visibili
     # userebbero una finestra incompleta.
-    d["eps_norm3y"] = (d.set_index("date")["eps"]
-                       .rolling("1095D", min_periods=1).median().to_numpy())
+    # La stessa definizione dei KPI (`edgar_logic.normalized_eps`): ogni dato
+    # depositato conta UNA volta. La mediana sulle righe settimanali pesava ogni
+    # valore per quanto restava in vigore, e un EPS fermo da mesi spostava la
+    # linea (EIX: 7,4 sul grafico contro 3,36 nei riquadri).
+    d["eps_norm3y"] = scores.normalized_eps_history(d)
 
     # IL PREZZO ESISTE DA MOLTO PRIMA DEGLI UTILI DEPOSITATI.
     #

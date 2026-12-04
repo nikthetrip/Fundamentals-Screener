@@ -131,12 +131,17 @@ def trap_box(row) -> None:
     value = row.get("Value")
     cheap = value is not None and value == value and value >= vt.CHEAP_VALUE
 
-    with st.container(border=True):
-        st.markdown("#### 🪤 Value trap check")
-        score = "n/a" if value != value else f"{value:.1f}/10"
-        summary = (f"**{level}** · {len(flagged)} warning sign"
-                   f"{'' if len(flagged) == 1 else 's'} · {checked} of 6 checked "
-                   f"· Value {score}")
+    score = "n/a" if value != value else f"{value:.1f}/10"
+    signs = f"{len(flagged)} warning sign{'' if len(flagged) == 1 else 's'}"
+    summary = f"**{level}** · {signs} · {checked} of 6 checked · Value {score}"
+    title = (f"🪤 Value trap check · {level} · {signs}" if cheap else
+             f"🪤 Value trap check · not rated (does not look cheap) · {signs}")
+
+    # chiuso di default: il verdetto sta nel titolo, il resto su richiesta.
+    # Dentro si usano SCHEDE e non un secondo expander.
+    with st.expander(title, expanded=False):
+        checks, about = st.tabs(["This company", "What is a value trap"])
+    with checks:
         if not cheap:
             st.info(f"This stock does not look cheap (Value {score}, threshold "
                     f"{vt.CHEAP_VALUE:.0f}), so no trap rating is given. The "
@@ -158,27 +163,27 @@ def trap_box(row) -> None:
                 f"- **{vt.BY_KEY[k].name}:** {vt.BY_KEY[k].meaning} "
                 f"{vt.BY_KEY[k].check}" for k in flagged))
 
-        with st.expander("What is a value trap, and what to check"):
-            st.markdown(
-                "A **value trap** looks cheap on P/E or other multiples, but the "
-                "low price reflects a business that is getting worse. The price "
-                "can stay low for years or keep falling.")
-            st.markdown("**Typical causes**")
-            st.markdown(
-                "- **Structural decline:** technology or habits move away from the product.\n"
-                "- **Cyclical peak:** earnings are temporarily high, so P/E looks low.\n"
-                "- **Too much debt:** cash goes to lenders instead of the business.\n"
-                "- **Weak earnings quality:** profit on paper, little cash.\n"
-                "- **Poor capital allocation:** costly acquisitions, dilution, "
-                "dividends the company cannot afford.")
-            st.markdown("**Before buying a cheap stock, ask**")
-            st.markdown(
-                "1. Why is it cheap? Can you say it in one sentence?\n"
-                "2. Is that problem temporary or permanent?\n"
-                "3. Are revenue and free cash flow stable over several years?\n"
-                "4. Can it pay its debt in a bad year?\n"
-                "5. Are earnings normal, or at the top of a cycle?\n"
-                "6. What would have to happen for the market to change its mind?")
-            st.caption(
-                "The automatic checks cover only part of this: they do not see "
-                "competition, management, lawsuits or dilution. Not financial advice.")
+    with about:
+        st.markdown(
+            "A **value trap** looks cheap on P/E or other multiples, but the "
+            "low price reflects a business that is getting worse. The price "
+            "can stay low for years or keep falling.")
+        st.markdown("**Typical causes**")
+        st.markdown(
+            "- **Structural decline:** technology or habits move away from the product.\n"
+            "- **Cyclical peak:** earnings are temporarily high, so P/E looks low.\n"
+            "- **Too much debt:** cash goes to lenders instead of the business.\n"
+            "- **Weak earnings quality:** profit on paper, little cash.\n"
+            "- **Poor capital allocation:** costly acquisitions, dilution, "
+            "dividends the company cannot afford.")
+        st.markdown("**Before buying a cheap stock, ask**")
+        st.markdown(
+            "1. Why is it cheap? Can you say it in one sentence?\n"
+            "2. Is that problem temporary or permanent?\n"
+            "3. Are revenue and free cash flow stable over several years?\n"
+            "4. Can it pay its debt in a bad year?\n"
+            "5. Are earnings normal, or at the top of a cycle?\n"
+            "6. What would have to happen for the market to change its mind?")
+        st.caption(
+            "The automatic checks cover only part of this: they do not see "
+            "competition, management, lawsuits or dilution. Not financial advice.")

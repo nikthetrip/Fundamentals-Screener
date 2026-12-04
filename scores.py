@@ -23,6 +23,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+import edgar_logic
 import value_trap
 
 PILLARS = ["Value", "Quality", "Growth", "Strength", "Momentum"]
@@ -150,6 +151,20 @@ def compute(fund: pd.DataFrame, history: pd.DataFrame | None = None) -> pd.DataF
     p = df[PILLARS]
     df["Score"] = p.mean(axis=1).where(p.notna().sum(axis=1) >= 4).round(1)
     return df
+
+
+def normalized_eps_history(h: pd.DataFrame) -> pd.Series:
+    """
+    EPS normalizzato riga per riga, per UN ticker: mediana dei dati depositati
+    nei 3 anni che finiscono all'ultimo deposito noto a quella data.
+    """
+    when = pd.to_datetime(h["eps_date"], errors="coerce")
+    points = (pd.DataFrame({"when": when, "eps": h["eps"]}).dropna()
+              .drop_duplicates("when", keep="last").sort_values("when"))
+    series = [(w.date(), float(v)) for w, v in zip(points["when"], points["eps"])]
+    by_date = {points["when"].iloc[i]: edgar_logic.normalized_eps(series[:i + 1])
+               for i in range(len(series))}
+    return pd.to_numeric(when.map(by_date), errors="coerce")
 
 
 # --- filtri pronti ----------------------------------------------------------
