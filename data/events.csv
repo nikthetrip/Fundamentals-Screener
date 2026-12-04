@@ -100,8 +100,6 @@ ADSK,2002-04-19,split,2:1
 ADSK,2004-12-21,split,2:1
 AEP,1962-10-31,split,2:1
 AEP,2009-12-31,dilution,+13.7% shares
-AES,2010-12-31,dilution,+15.5% shares
-AES,2023-12-31,dilution,+6.6% shares
 AFL,1983-12-14,split,1.2:1
 AFL,1984-10-22,split,1.1:1
 AFL,1985-06-04,split,1.5:1
@@ -1533,6 +1531,7 @@ HPE,2017-09-01,split,1.289:1
 HPE,2018-10-31,buyback,-7.2% shares
 HPE,2019-10-31,buyback,-12.0% shares
 HPE,2020-10-31,buyback,-5.3% shares
+HPE,2026-10-31,dilution,+9.1% shares
 HPQ,1970-03-20,split,2:1
 HPQ,1979-07-31,split,2:1
 HPQ,1981-07-20,split,2:1
@@ -1672,6 +1671,7 @@ IP,2014-07-02,split,1.014:1
 IP,2021-10-01,split,1.056:1
 IP,2022-12-31,buyback,-6.5% shares
 IP,2025-12-31,dilution,+42.8% shares
+IP,2026-12-07,split,1.118:1
 IQV,2013-12-31,dilution,+8.5% shares
 IQV,2016-12-31,dilution,+21.0% shares
 IQV,2017-12-31,dilution,+46.4% shares
@@ -2597,6 +2597,9 @@ RJF,2012-09-30,dilution,+7.3% shares
 RJF,2013-09-30,dilution,+6.6% shares
 RJF,2019-09-30,dilution,+45.2% shares
 RJF,2021-09-22,split,1.5:1
+RKT,2021-12-31,dilution,+1611.5% shares
+RKT,2024-12-31,buyback,-92.9% shares
+RKT,2025-12-31,dilution,+837.6% shares
 RL,2020-03-28,buyback,-5.5% shares
 RL,2023-04-01,buyback,-7.1% shares
 RMD,1998-11-17,split,2:1
@@ -2699,6 +2702,7 @@ SNDK,2026-11-20,split,8:1
 SNPS,1995-09-11,split,2:1
 SNPS,2003-09-24,split,2:1
 SNPS,2025-10-31,dilution,+6.2% shares
+SNPS,2026-10-31,dilution,+16.0% shares
 SO,1994-03-01,split,2:1
 SO,2001-04-03,split,1.63693:1
 SO,2010-12-31,dilution,+5.2% shares
@@ -2788,14 +2792,6 @@ SYK,1991-06-14,split,2:1
 SYK,1996-06-11,split,2:1
 SYK,2000-05-15,split,2:1
 SYK,2004-05-17,split,2:1
-SYY,1979-06-22,split,1.5:1
-SYY,1980-12-23,split,1.5:1
-SYY,1982-06-28,split,2:1
-SYY,1986-03-31,split,2:1
-SYY,1989-10-18,split,2:1
-SYY,1992-06-22,split,2:1
-SYY,1998-03-23,split,2:1
-SYY,2000-12-18,split,2:1
 T,1987-05-26,split,3:1
 T,1993-05-26,split,2:1
 T,1998-03-20,split,2:1
@@ -2808,7 +2804,6 @@ T,2022-04-11,split,1.324:1
 TDY,2016-01-03,buyback,-5.0% shares
 TDY,2022-01-02,dilution,+16.9% shares
 TDY,2023-01-01,dilution,+7.7% shares
-TECH,2021-06-30,dilution,+311.0% shares
 TEL,2009-09-25,buyback,-5.6% shares
 TEL,2016-09-30,buyback,-10.2% shares
 TER,1982-10-25,split,2:1
